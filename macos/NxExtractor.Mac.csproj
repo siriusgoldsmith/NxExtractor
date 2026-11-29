@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>NxExtractor</AssemblyName>
+    <RootNamespace>NxExtractor</RootNamespace>
+    <Version>1.8.1</Version>
+    <Product>NX Extractor</Product>
+    <AssemblyTitle>NX Extractor</AssemblyTitle>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Converter.cs" Link="Core\Converter.cs" />
+    <Compile Include="..\Extractor.cs" Link="Core\Extractor.cs" />
+    <Compile Include="..\FirmwarePatcher.cs" Link="Core\FirmwarePatcher.cs" />
+    <Compile Include="..\Lang.cs" Link="Core\Lang.cs" />
+    <Compile Include="..\Ncz.cs" Link="Core\Ncz.cs" />
+    <Compile Include="..\Nup.cs" Link="Core\Nup.cs" />
+    <Compile Include="..\NxFormat.cs" Link="Core\NxFormat.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\native\libnxformat.dylib" Link="native\libnxformat.dylib" LogicalName="native.libnxformat.dylib" />
+    <AvaloniaResource Include="Assets\icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+    <PackageReference Include="LibHac" Version="0.19.0" />
+    <PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
+  </ItemGroup>
+
+  <!-- dotnet publish -c Release -r osx-arm64 -o dist/macos -->
+  <Target Name="CreateMacAppBundle" AfterTargets="Publish" Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+    <PropertyGroup>
+      <_AppDir>$(PublishDir)NxExtractor.app</_AppDir>
+      <_IconSrc>$(MSBuildThisFileDirectory)..\docs\icon.png</_IconSrc>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_AppDir)" />
+    <MakeDir Directories="$(_AppDir)/Contents/MacOS;$(_AppDir)/Contents/Resources" />
+    <Copy SourceFiles="$(PublishDir)NxExtractor" DestinationFiles="$(_AppDir)/Contents/MacOS/NxExtractor" />
+    <Delete Files="$(PublishDir)NxExtractor" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)Info.plist" DestinationFiles="$(_AppDir)/Contents/Info.plist" />
+    <ItemGroup>
+      <_NativeLib Include="$(PublishDir)*.dylib" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_NativeLib)" DestinationFolder="$(_AppDir)/Contents/MacOS/" SkipUnchangedFiles="true" Condition="'@(_NativeLib)' != ''" />
+    <Exec Command="chmod +x &quot;$(_AppDir)/Contents/MacOS/NxExtractor&quot;" />
+    <Exec Command="set -e; ICONSET=&quot;$(PublishDir)AppIcon.iconset&quot;; rm -rf &quot;$ICONSET&quot;; mkdir -p &quot;$ICONSET&quot;; SRC=&quot;$(_IconSrc)&quot;; sips -z 16 16 &quot;$SRC&quot; --out &quot;$ICONSET/icon_16x16.png&quot; >/dev/null; sips -z 32 32 &quot;$SRC&quot; --out &quot;$ICONSET/icon_16x16@2x.png&quot; >/dev/null; sips -z 32 32 &quot;$SRC&quot; --out &quot;$ICONSET/icon_32x32.png&quot; >/dev/null; sips -z 64 64 &quot;$SRC&quot; --out &quot;$ICONSET/icon_32x32@2x.png&quot; >/dev/null; sips -z 128 128 &quot;$SRC&quot; --out &quot;$ICONSET/icon_128x128.png&quot; >/dev/null; sips -z 256 256 &quot;$SRC&quot; --out &quot;$ICONSET/icon_128x128@2x.png&quot; >/dev/null; sips -z 256 256 &quot;$SRC&quot; --out &quot;$ICONSET/icon_256x256.png&quot; >/dev/null; sips -z 512 512 &quot;$SRC&quot; --out &quot;$ICONSET/icon_256x256@2x.png&quot; >/dev/null; sips -z 512 512 &quot;$SRC&quot; --out &quot;$ICONSET/icon_512x512.png&quot; >/dev/null; cp &quot;$SRC&quot; &quot;$ICONSET/icon_512x512@2x.png&quot;; iconutil -c icns &quot;$ICONSET&quot; -o &quot;$(_AppDir)/Contents/Resources/AppIcon.icns&quot;; rm -rf &quot;$ICONSET&quot;" />
+    <Exec Command="codesign --force --sign - &quot;$(_AppDir)&quot;" />
+  </Target>
+
+</Project>

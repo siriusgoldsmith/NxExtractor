@@ -74,14 +74,29 @@ Output layout:
 
 Requires the .NET 8 SDK.
 
+### Windows
+
 ```
 dotnet publish -c Release -o dist
 ```
 
+The output is a single `NxExtractor.exe` in `dist/`.
+
+### macOS
+
+From a Mac, this publishes a self-contained `NxExtractor.app` for Apple Silicon (arm64):
+
+```
+dotnet publish macos/NxExtractor.Mac.csproj -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist/macos
+```
+
+Open `dist/macos/NxExtractor.app`. For an Intel Mac, use `-r osx-x64` instead of `-r osx-arm64`.
+
+The bundle is ad-hoc signed. If macOS blocks a copy that came from another machine, right-click the app and choose Open. `prod.keys` and `title.keys` are picked up next to the `.app` or from `~/.switch`. Output folders default to `~/NxExtractor/`.
+
 ## Credits
 
-Built on [LibHac](https://github.com/Thealexbarney/LibHac) and [ZstdSharp](https://github.com/oleg-st/ZstdSharp). The firmware patch follows the algorithm of [NSC_Builder](https://github.com/julesontheroad/NSC_Builder) (MIT). The NUP format follows the reader in [Lichii](https://github.com/zortos293/Lichii/tree/nx2) / [Eglantine](https://github.com/Eglantine-Community/Eglantine). .nx support uses the official 
-xformat.dll from [nxformat](https://github.com/fab918/nxformat) (MIT, bundled inside the exe).
+Built on [LibHac](https://github.com/Thealexbarney/LibHac) and [ZstdSharp](https://github.com/oleg-st/ZstdSharp). The firmware patch follows the algorithm of [NSC_Builder](https://github.com/julesontheroad/NSC_Builder) (MIT). The NUP format follows the reader in [Lichii](https://github.com/zortos293/Lichii/tree/nx2) / [Eglantine](https://github.com/Eglantine-Community/Eglantine). .nx support uses the official [nxformat](https://github.com/fab918/nxformat) library (MIT): `nxformat.dll` on Windows and `libnxformat.dylib` on macOS, bundled inside the app.
 
 ---
 

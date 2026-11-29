@@ -5,8 +5,9 @@ using System.Text;
 namespace NxExtractor;
 
 /// <summary>
-/// Formato .nx de NXFormat (https://github.com/fab918/nxformat, MIT), usando su librería oficial nxformat.dll.
-/// La DLL va incrustada en el exe y se extrae a %LOCALAPPDATA%\NxExtractor\native\&lt;versión&gt; la primera vez.
+/// Formato .nx de NXFormat (https://github.com/fab918/nxformat, MIT), usando su librería oficial.
+/// En Windows es nxformat.dll (con vcruntime); en macOS, libnxformat.dylib. Va incrustada y se extrae
+/// a la carpeta de datos de la app la primera vez.
 /// nxformat_run ejecuta dentro del proceso los mismos comandos que su herramienta "nxconvert".
 /// </summary>
 public static class NxFormat
@@ -30,7 +31,7 @@ public static class NxFormat
     private static IntPtr _handle;
     private static readonly object Gate = new();
 
-    /// <summary>Extrae (si hace falta) y carga nxformat.dll con su vcruntime al lado.</summary>
+    /// <summary>Extrae (si hace falta) y carga la librería nativa de nxformat.</summary>
     private static void EnsureLoaded()
     {
         lock (Gate)
@@ -39,23 +40,42 @@ public static class NxFormat
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "NxExtractor", "native", BundledVersion);
             Directory.CreateDirectory(dir);
-            foreach (var name in new[] { "vcruntime140.dll", "nxformat.dll" })
+
+            string libPath;
+            if (OperatingSystem.IsWindows())
             {
-                string target = Path.Combine(dir, name);
-                using var res = Assembly.GetExecutingAssembly().GetManifestResourceStream("native." + name)
-                    ?? throw new FileNotFoundException(name);
-                var ms = new MemoryStream(); res.CopyTo(ms); byte[] want = ms.ToArray();
-                if (File.Exists(target) && System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(target))
-                    .AsSpan().SequenceEqual(System.Security.Cryptography.SHA256.HashData(want))) continue;
-                File.WriteAllBytes(target, want);
+                ExtractResource("vcruntime140.dll", dir);
+                ExtractResource("nxformat.dll", dir);
+                // vcruntime primero, por si el sistema no tiene el redistribuible de Visual C++.
+                NativeLibrary.TryLoad(Path.Combine(dir, "vcruntime140.dll"), out _);
+                libPath = Path.Combine(dir, "nxformat.dll");
             }
-            // vcruntime primero, por si el sistema no tiene el redistribuible de Visual C++.
-            NativeLibrary.TryLoad(Path.Combine(dir, "vcruntime140.dll"), out _);
-            _handle = NativeLibrary.Load(Path.Combine(dir, "nxformat.dll"));
+            else if (OperatingSystem.IsMacOS())
+            {
+                ExtractResource("libnxformat.dylib", dir);
+                libPath = Path.Combine(dir, "libnxformat.dylib");
+            }
+            else
+            {
+                throw new PlatformNotSupportedException("nxformat");
+            }
+
+            _handle = NativeLibrary.Load(libPath);
             NativeLibrary.SetDllImportResolver(typeof(NxFormat).Assembly,
                 (lib, _, _) => lib == Lib ? _handle : IntPtr.Zero);
             if (nxformat_abi_version() != 1) throw new NotSupportedException("nxformat ABI " + nxformat_abi_version());
         }
+    }
+
+    private static void ExtractResource(string name, string dir)
+    {
+        string target = Path.Combine(dir, name);
+        using var res = Assembly.GetExecutingAssembly().GetManifestResourceStream("native." + name)
+            ?? throw new FileNotFoundException(name);
+        var ms = new MemoryStream(); res.CopyTo(ms); byte[] want = ms.ToArray();
+        if (File.Exists(target) && System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(target))
+            .AsSpan().SequenceEqual(System.Security.Cryptography.SHA256.HashData(want))) return;
+        File.WriteAllBytes(target, want);
     }
 
     public static string Version

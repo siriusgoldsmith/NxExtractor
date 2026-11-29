@@ -1,0 +1,172 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NxExtractor.MainWindow"
+        Width="860" Height="900"
+        MinWidth="680" MinHeight="720"
+        WindowStartupLocation="CenterScreen">
+  <DockPanel Margin="12,8,12,12">
+    <Button Name="LangButton" DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="0,0,0,8" Padding="10,4" Click="OnLanguageClick" />
+
+    <Border Classes="group" DockPanel.Dock="Top" Margin="0,0,0,8">
+      <StackPanel Spacing="6">
+        <TextBlock Name="KeysHeader" Classes="caption" />
+        <Grid ColumnDefinitions="170,*,Auto">
+          <TextBlock Name="ProdLabel" VerticalAlignment="Center" />
+          <TextBox Name="ProdBox" Grid.Column="1" Margin="6,0" />
+          <Button Name="ProdBrowse" Grid.Column="2" Width="36" Content="..." Click="OnBrowseProd" />
+        </Grid>
+        <Grid ColumnDefinitions="170,*,Auto">
+          <TextBlock Name="TitleLabel" VerticalAlignment="Center" />
+          <TextBox Name="TitleBox" Grid.Column="1" Margin="6,0" />
+          <Button Name="TitleBrowse" Grid.Column="2" Width="36" Content="..." Click="OnBrowseTitle" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <TabControl>
+      <TabItem Name="ExtractTab">
+        <Grid RowDefinitions="Auto,160,Auto,46,*" Margin="8">
+          <Border Classes="group">
+            <StackPanel Spacing="6">
+              <TextBlock Name="GameHeader" Classes="caption" />
+              <Grid ColumnDefinitions="170,*,Auto,Auto">
+                <TextBlock Name="BaseLabel" VerticalAlignment="Center" />
+                <TextBox Name="BaseBox" Grid.Column="1" Margin="6,0" />
+                <Button Name="BaseBrowse" Grid.Column="2" Width="36" Content="..." Click="OnBrowseBase" />
+                <Button Name="BaseClear" Grid.Column="3" Width="36" Margin="4,0,0,0" Content="✕" Click="OnClearBase" />
+              </Grid>
+              <Grid ColumnDefinitions="170,*,Auto,Auto">
+                <TextBlock Name="UpdateLabel" VerticalAlignment="Center" />
+                <TextBox Name="UpdateBox" Grid.Column="1" Margin="6,0" />
+                <Button Name="UpdateBrowse" Grid.Column="2" Width="36" Content="..." Click="OnBrowseUpdate" />
+                <Button Name="UpdateClear" Grid.Column="3" Width="36" Margin="4,0,0,0" Content="✕" Click="OnClearUpdate" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="group" Grid.Row="1" Margin="0,8,0,0">
+            <DockPanel>
+              <TextBlock Name="DlcHeader" Classes="caption" DockPanel.Dock="Top" />
+              <StackPanel DockPanel.Dock="Right" Width="120" Margin="8,0,0,0" Spacing="6">
+                <Button Name="DlcAdd" HorizontalAlignment="Stretch" Click="OnAddDlc" />
+                <Button Name="DlcRemove" HorizontalAlignment="Stretch" Click="OnRemoveDlc" />
+              </StackPanel>
+              <ListBox Name="DlcList" />
+            </DockPanel>
+          </Border>
+
+          <Border Classes="group" Grid.Row="2" Margin="0,8,0,0">
+            <StackPanel Spacing="8">
+              <TextBlock Name="OutputHeader" Classes="caption" />
+              <Grid ColumnDefinitions="170,*,Auto">
+                <TextBlock Name="OutLabel" VerticalAlignment="Center" />
+                <TextBox Name="OutBox" Grid.Column="1" Margin="6,0" />
+                <Button Name="OutBrowse" Grid.Column="2" Width="36" Content="..." Click="OnBrowseOut" />
+              </Grid>
+              <StackPanel Orientation="Horizontal" Spacing="16">
+                <CheckBox Name="ExeCheck" IsChecked="True" Content="ExeFS" />
+                <CheckBox Name="RomCheck" IsChecked="True" Content="RomFS" />
+                <CheckBox Name="NacpCheck" IsChecked="True" />
+                <CheckBox Name="DlcCheck" IsChecked="True" Content="DLC RomFS" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Grid Grid.Row="3" ColumnDefinitions="*,140" Margin="0,8,0,0">
+            <ProgressBar Name="ExtractBar" Maximum="1000" Height="18" VerticalAlignment="Center" />
+            <Button Name="ExtractButton" Grid.Column="1" Margin="8,0,0,0" Click="OnExtract" />
+          </Grid>
+
+          <TextBox Name="ExtractLog" Grid.Row="4" Margin="0,8,0,0" IsReadOnly="True" AcceptsReturn="True"
+                   FontFamily="Menlo,Consolas" FontSize="12" />
+        </Grid>
+      </TabItem>
+
+      <TabItem Name="ConvertTab">
+        <Grid RowDefinitions="220,Auto,46,*" Margin="8">
+          <Border Classes="group">
+            <DockPanel>
+              <TextBlock Name="ConvFilesHeader" Classes="caption" DockPanel.Dock="Top" />
+              <StackPanel DockPanel.Dock="Right" Width="130" Margin="8,0,0,0" Spacing="6">
+                <Button Name="ConvAdd" HorizontalAlignment="Stretch" Click="OnConvAdd" />
+                <Button Name="ConvAddFolder" HorizontalAlignment="Stretch" Click="OnConvAddFolder" />
+                <Button Name="ConvRemove" HorizontalAlignment="Stretch" Click="OnConvRemove" />
+                <Button Name="ConvClear" HorizontalAlignment="Stretch" Click="OnConvClear" />
+              </StackPanel>
+              <ListBox Name="ConvList" />
+            </DockPanel>
+          </Border>
+
+          <Border Classes="group" Grid.Row="1" Margin="0,8,0,0">
+            <StackPanel Spacing="8">
+              <TextBlock Name="ConvHeader" Classes="caption" />
+              <WrapPanel>
+                <RadioButton Name="ToNsp" GroupName="convMode" IsChecked="True" Margin="0,0,14,6" />
+                <RadioButton Name="ToNsz" GroupName="convMode" Margin="0,0,14,6" IsCheckedChanged="OnNszChecked" />
+                <RadioButton Name="ToNup" GroupName="convMode" Margin="0,0,14,6" />
+                <RadioButton Name="ToNx" GroupName="convMode" Margin="0,0,14,6" />
+                <TextBlock Name="LevelLabel" VerticalAlignment="Center" Margin="8,0,6,6" IsEnabled="False" />
+                <NumericUpDown Name="LevelBox" Minimum="1" Maximum="22" Value="18" Width="80" Margin="0,0,0,6" IsEnabled="False" />
+              </WrapPanel>
+              <Grid ColumnDefinitions="170,*,Auto">
+                <TextBlock Name="ConvOutLabel" VerticalAlignment="Center" />
+                <TextBox Name="ConvOutBox" Grid.Column="1" Margin="6,0" />
+                <Button Name="ConvOutBrowse" Grid.Column="2" Width="36" Content="..." Click="OnBrowseConvOut" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Grid Grid.Row="2" ColumnDefinitions="*,140" Margin="0,8,0,0">
+            <ProgressBar Name="ConvBar" Maximum="1000" Height="18" VerticalAlignment="Center" />
+            <Button Name="ConvButton" Grid.Column="1" Margin="8,0,0,0" Click="OnConvert" />
+          </Grid>
+
+          <TextBox Name="ConvLog" Grid.Row="3" Margin="0,8,0,0" IsReadOnly="True" AcceptsReturn="True"
+                   FontFamily="Menlo,Consolas" FontSize="12" />
+        </Grid>
+      </TabItem>
+
+      <TabItem Name="FwTab">
+        <Grid RowDefinitions="Auto,160,Auto,46,*" Margin="8">
+          <TextBlock Name="FwNote" TextWrapping="Wrap" Opacity="0.7" Margin="2,0,2,8" />
+
+          <Border Classes="group" Grid.Row="1">
+            <DockPanel>
+              <TextBlock Name="FwFilesHeader" Classes="caption" DockPanel.Dock="Top" />
+              <StackPanel DockPanel.Dock="Right" Width="120" Margin="8,0,0,0" Spacing="6">
+                <Button Name="FwAdd" HorizontalAlignment="Stretch" Click="OnFwAdd" />
+                <Button Name="FwRemove" HorizontalAlignment="Stretch" Click="OnFwRemove" />
+                <Button Name="FwClear" HorizontalAlignment="Stretch" Click="OnFwClear" />
+              </StackPanel>
+              <ListBox Name="FwList" />
+            </DockPanel>
+          </Border>
+
+          <Border Classes="group" Grid.Row="2" Margin="0,8,0,0">
+            <StackPanel Spacing="8">
+              <TextBlock Name="FwHeader" Classes="caption" />
+              <Grid ColumnDefinitions="170,*">
+                <TextBlock Name="FwTargetLabel" VerticalAlignment="Center" />
+                <ComboBox Name="FwTarget" Grid.Column="1" Margin="6,0,0,0" HorizontalAlignment="Left" MinWidth="280" />
+              </Grid>
+              <CheckBox Name="FwRsv" IsChecked="True" />
+              <Grid ColumnDefinitions="170,*,Auto">
+                <TextBlock Name="FwOutLabel" VerticalAlignment="Center" />
+                <TextBox Name="FwOutBox" Grid.Column="1" Margin="6,0" />
+                <Button Name="FwOutBrowse" Grid.Column="2" Width="36" Content="..." Click="OnBrowseFwOut" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Grid Grid.Row="3" ColumnDefinitions="*,140" Margin="0,8,0,0">
+            <ProgressBar Name="FwBar" Maximum="1000" Height="18" VerticalAlignment="Center" />
+            <Button Name="FwButton" Grid.Column="1" Margin="8,0,0,0" Click="OnPatch" />
+          </Grid>
+
+          <TextBox Name="FwLog" Grid.Row="4" Margin="0,8,0,0" IsReadOnly="True" AcceptsReturn="True"
+                   FontFamily="Menlo,Consolas" FontSize="12" />
+        </Grid>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=NX Extractor
+Comment=Extract and convert Nintendo Switch game dumps
+Exec=NxExtractor
+Icon=nxextractor
+Categories=Utility;
+Terminal=false

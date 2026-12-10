@@ -485,7 +485,7 @@ public partial class MainWindow : Window
     {
         Process.Start(new ProcessStartInfo
         {
-            FileName = "open",
+            FileName = OperatingSystem.IsLinux() ? "xdg-open" : "open",
             ArgumentList = { dir },
             UseShellExecute = false
         });
@@ -527,7 +527,9 @@ public partial class MainWindow : Window
         {
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             string exeDir = AppContext.BaseDirectory;
-            string beside = exeDir.Contains(".app/Contents/MacOS", StringComparison.Ordinal)
+            string appImage = Environment.GetEnvironmentVariable("APPIMAGE"); // exeDir is a read-only mount
+            string beside = !string.IsNullOrEmpty(appImage) ? Path.GetDirectoryName(appImage)
+                : exeDir.Contains(".app/Contents/MacOS", StringComparison.Ordinal)
                 ? Path.GetFullPath(Path.Combine(exeDir, "..", "..", ".."))
                 : exeDir;
             foreach (var dir in new[] { beside, exeDir, Path.Combine(home, ".switch") })
@@ -548,7 +550,8 @@ public partial class MainWindow : Window
     private static string DefaultDir(string name)
     {
         string baseDir = AppContext.BaseDirectory;
-        if (baseDir.Contains(".app/Contents/MacOS", StringComparison.Ordinal))
+        if (baseDir.Contains(".app/Contents/MacOS", StringComparison.Ordinal)
+            || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPIMAGE")))
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "NxExtractor", name);
         return Path.Combine(baseDir, name);
     }

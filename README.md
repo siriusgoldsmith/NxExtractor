@@ -94,9 +94,19 @@ Open `dist/macos/NxExtractor.app`. For an Intel Mac, use `-r osx-x64` instead of
 
 The bundle is ad-hoc signed. If macOS blocks a copy that came from another machine, right-click the app and choose Open. `prod.keys` and `title.keys` are picked up next to the `.app` or from `~/.switch`. Output folders default to `~/NxExtractor/`.
 
+### Linux (AppImage)
+
+On x86_64 Linux, with the .NET 8 SDK and [appimagetool](https://github.com/AppImage/appimagetool) installed:
+
+```
+linux/build-appimage.sh
+```
+
+The output is `dist/NxExtractor-x86_64.AppImage`. `prod.keys` and `title.keys` are picked up next to the AppImage or from `~/.switch`. Output folders default to `~/NxExtractor/`.
+
 ## Credits
 
-Built on [LibHac](https://github.com/Thealexbarney/LibHac) and [ZstdSharp](https://github.com/oleg-st/ZstdSharp). The firmware patch follows the algorithm of [NSC_Builder](https://github.com/julesontheroad/NSC_Builder) (MIT). The NUP format follows the reader in [Lichii](https://github.com/zortos293/Lichii/tree/nx2) / [Eglantine](https://github.com/Eglantine-Community/Eglantine). .nx support uses the official [nxformat](https://github.com/fab918/nxformat) library (MIT): `nxformat.dll` on Windows and `libnxformat.dylib` on macOS, bundled inside the app.
+Built on [LibHac](https://github.com/Thealexbarney/LibHac) and [ZstdSharp](https://github.com/oleg-st/ZstdSharp). The firmware patch follows the algorithm of [NSC_Builder](https://github.com/julesontheroad/NSC_Builder) (MIT). The NUP format follows the reader in [Lichii](https://github.com/zortos293/Lichii/tree/nx2) / [Eglantine](https://github.com/Eglantine-Community/Eglantine). .nx support uses the official [nxformat](https://github.com/fab918/nxformat) library (MIT): `nxformat.dll` on Windows, `libnxformat.dylib` on macOS and `libnxformat.so` on Linux, bundled inside the app.
 
 ---
 

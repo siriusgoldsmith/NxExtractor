@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\native\libnxformat.dylib" Link="native\libnxformat.dylib" LogicalName="native.libnxformat.dylib" />
+    <EmbeddedResource Include="..\native\libnxformat.so" Link="native\libnxformat.so" LogicalName="native.libnxformat.so" />
     <AvaloniaResource Include="Assets\icon.png" />
   </ItemGroup>
 

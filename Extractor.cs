@@ -103,8 +103,9 @@ public sealed class Extractor : IDisposable
     private void ExtractNx(string path)
     {
         _log(L.F("logOpening", "NX", Path.GetFileName(path)));
-        string dir = Path.Combine(_o.OutputDir, Path.GetFileNameWithoutExtension(path));
-        for (int i = 2; Directory.Exists(dir); i++) dir = Path.Combine(_o.OutputDir, $"{Path.GetFileNameWithoutExtension(path)} ({i})");
+        string baseDir = Path.Combine(_o.OutputDir, $"extracted-{Path.GetFileNameWithoutExtension(path)}");
+        string dir = baseDir;
+        for (int i = 2; Directory.Exists(dir); i++) dir = Path.Combine(baseDir, $"{Path.GetFileNameWithoutExtension(path)} ({i})");
         _log(L.F("logExtracting", "NX", dir));
         try { NxFormat.Extract(path, dir, _log, _progress); }
         catch { try { Directory.Delete(dir, true); } catch { } throw; }
@@ -116,9 +117,10 @@ public sealed class Extractor : IDisposable
     {
         _log(L.F("logOpening", "NUP", Path.GetFileName(path)));
         using var nup = new NupPackage(path);
+        string baseDir = Path.Combine(_o.OutputDir, $"extracted-{Path.GetFileNameWithoutExtension(path)}");
         foreach (var t in nup.Titles)
             _log(L.F("logNupTitle", t.Index, t.Id.ToString("X16"), t.Version));
-
+    
         // Cada programa por separado (un Switch 2 Edition trae varios: el nativo y el "legacy"). Igual que el
         // emulador: el ExeFS es el del título más nuevo que lo tenga, y el RomFS es el del base con los updates
         // del mismo Title ID encima (cada archivo, el de la versión más nueva).
@@ -126,11 +128,11 @@ public sealed class Extractor : IDisposable
             .GroupBy(t => t.Id).Select(g => g.OrderBy(t => t.Kind).ThenBy(t => t.Version).ToList()).ToList();
         var addons = nup.Titles.Where(t => t.Kind == NupFormat.KindAddon && t.RomFs != NupFormat.None).ToList();
         if (programs.Count == 0 && addons.Count == 0) throw new InvalidDataException(L.T("badNup"));
-
+    
         foreach (var titles in programs)
         {
             var newest = titles.Last();
-            string dir = GameDir(newest.Id);
+            string dir = GameDir(newest.Id, baseDir);
             _log(L.F("logNupExtracting", newest.Id.ToString("X16"), newest.Version));
             if (_o.ExeFs)
             {
@@ -145,14 +147,14 @@ public sealed class Extractor : IDisposable
                 if (merged.Count > 0) WriteNupFiles(nup, merged.Select(kv => (kv.Key, kv.Value)).ToList(), Path.Combine(dir, "romfs"), "romfs");
             }
         }
-
+    
         // Addons (DLC, o el contenido extra de un Switch 2 Edition): igual que los DLC de NSP.
         if (_o.DlcRomFs)
             foreach (var t in addons)
             {
                 ulong appId = (t.Id - 0x1000) & ~0xFFFUL;
                 WriteNupFiles(nup, nup.Walk(t.RomFs).ToList(),
-                    Path.Combine(GameDir(appId), "dlc", t.Id.ToString("X16"), "romfs"), $"DLC {t.Id:X16}");
+                    Path.Combine(GameDir(appId, baseDir), "dlc", t.Id.ToString("X16"), "romfs"), $"DLC {t.Id:X16}");
             }
     }
 
@@ -201,7 +203,7 @@ public sealed class Extractor : IDisposable
         return false;
     }
 
-    private string GameDir(ulong programId) => Path.Combine(_o.OutputDir, programId.ToString("X16"));
+    private string GameDir(ulong programId, string baseDir = null) => Path.Combine(baseDir ?? _o.OutputDir, programId.ToString("X16"));
 
     // ---------- Carga de contenedores ----------
 

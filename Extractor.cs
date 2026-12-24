@@ -33,6 +33,7 @@ public sealed class Extractor : IDisposable
         public string Name;
         public ulong TitleId => Nca.Header.TitleId;
         public NcaContentType Type => Nca.Header.ContentType;
+        public string OutputDir;
     }
 
     private readonly ExtractOptions _o;
@@ -70,9 +71,10 @@ public sealed class Extractor : IDisposable
 
         foreach (var (path, kind) in inputs)
         {
-            if (IsNup(path)) ExtractNup(path);
-            else if (NxFormat.IsNx(path)) ExtractNx(path);
-            else Load(path, kind);
+            string baseDir = Path.Combine(_o.OutputDir, $"extracted-{Path.GetFileNameWithoutExtension(path)}");
+            if (IsNup(path)) ExtractNup(path, baseDir);
+            else if (NxFormat.IsNx(path)) ExtractNx(path, baseDir);
+            else Load(path, kind, baseDir);
         }
 
         // Las NCAs de un update llevan el mismo Title ID que el base (sólo el cnmt usa ...800);
@@ -100,10 +102,9 @@ public sealed class Extractor : IDisposable
     // ---------- NX (NXFormat) ----------
 
     /// <summary>.nx -> dump completo (base/, updates/&lt;versión&gt;/, dlc/&lt;id&gt;/&lt;versión&gt;/) con la librería oficial.</summary>
-    private void ExtractNx(string path)
+    private void ExtractNx(string path, string baseDir)
     {
         _log(L.F("logOpening", "NX", Path.GetFileName(path)));
-        string baseDir = Path.Combine(_o.OutputDir, $"extracted-{Path.GetFileNameWithoutExtension(path)}");
         string dir = baseDir;
         for (int i = 2; Directory.Exists(dir); i++) dir = Path.Combine(baseDir, $"{Path.GetFileNameWithoutExtension(path)} ({i})");
         _log(L.F("logExtracting", "NX", dir));
@@ -113,14 +114,13 @@ public sealed class Extractor : IDisposable
 
     // ---------- NUP (Switch 2) ----------
 
-    private void ExtractNup(string path)
+    private void ExtractNup(string path, string baseDir)
     {
         _log(L.F("logOpening", "NUP", Path.GetFileName(path)));
         using var nup = new NupPackage(path);
-        string baseDir = Path.Combine(_o.OutputDir, $"extracted-{Path.GetFileNameWithoutExtension(path)}");
         foreach (var t in nup.Titles)
             _log(L.F("logNupTitle", t.Index, t.Id.ToString("X16"), t.Version));
-    
+
         // Cada programa por separado (un Switch 2 Edition trae varios: el nativo y el "legacy"). Igual que el
         // emulador: el ExeFS es el del título más nuevo que lo tenga, y el RomFS es el del base con los updates
         // del mismo Title ID encima (cada archivo, el de la versión más nueva).
@@ -128,7 +128,7 @@ public sealed class Extractor : IDisposable
             .GroupBy(t => t.Id).Select(g => g.OrderBy(t => t.Kind).ThenBy(t => t.Version).ToList()).ToList();
         var addons = nup.Titles.Where(t => t.Kind == NupFormat.KindAddon && t.RomFs != NupFormat.None).ToList();
         if (programs.Count == 0 && addons.Count == 0) throw new InvalidDataException(L.T("badNup"));
-    
+
         foreach (var titles in programs)
         {
             var newest = titles.Last();
@@ -147,7 +147,7 @@ public sealed class Extractor : IDisposable
                 if (merged.Count > 0) WriteNupFiles(nup, merged.Select(kv => (kv.Key, kv.Value)).ToList(), Path.Combine(dir, "romfs"), "romfs");
             }
         }
-    
+
         // Addons (DLC, o el contenido extra de un Switch 2 Edition): igual que los DLC de NSP.
         if (_o.DlcRomFs)
             foreach (var t in addons)
@@ -207,7 +207,7 @@ public sealed class Extractor : IDisposable
 
     // ---------- Carga de contenedores ----------
 
-    private void Load(string path, SourceKind kind)
+    private void Load(string path, SourceKind kind, string baseDir)
     {
         _log(L.F("logOpening", L.T("kind" + kind), Path.GetFileName(path)));
         var storage = new LocalStorage(path, FileAccess.Read);
@@ -245,7 +245,7 @@ public sealed class Extractor : IDisposable
             {
                 IStorage ncaStorage = isNcz ? DecompressNcz(fs, e) : OpenFile(fs, e.FullPath).AsStorage();
                 var nca = new Nca(_keys, ncaStorage);
-                _ncas.Add(new NcaEntry { Nca = nca, Kind = kind, Name = e.Name });
+                _ncas.Add(new NcaEntry { Nca = nca, Kind = kind, Name = e.Name, OutputDir = baseDir });
                 _log($"  {e.Name}: {nca.Header.ContentType} {nca.Header.TitleId:X16}");
             }
             catch (Exception ex)
@@ -294,7 +294,7 @@ public sealed class Extractor : IDisposable
 
     private void ExtractProgram(NcaEntry baseNca, NcaEntry patch)
     {
-        string dir = GameDir(baseNca.TitleId);
+        string dir = baseNca.OutputDir;
         _log(L.F("logGame", baseNca.TitleId.ToString("X16")) + (patch != null ? L.T("logPlusUpdate") : ""));
 
         if (_o.ExeFs)
@@ -343,7 +343,7 @@ public sealed class Extractor : IDisposable
         foreach (var group in controls.GroupBy(c => c.TitleId))
         {
             var ctrl = group.OrderByDescending(c => c.Kind == SourceKind.Update).First();
-            string dir = GameDir(group.Key);
+            string dir = ctrl.OutputDir;
             try
             {
                 var fs = ctrl.Nca.OpenFileSystem(NcaSectionType.Data, IntegrityCheckLevel.None);
@@ -372,7 +372,7 @@ public sealed class Extractor : IDisposable
         {
             // ID de app del DLC: (dlcId - 0x1000) con los 12 bits bajos a cero.
             ulong appId = (dlc.TitleId - 0x1000) & ~0xFFFUL;
-            string dir = Path.Combine(GameDir(appId), "dlc", dlc.TitleId.ToString("X16"), "romfs");
+            string dir = Path.Combine(dlc.OutputDir, "dlc", dlc.TitleId.ToString("X16"), "romfs");
             ExtractSection(dlc.Nca, NcaSectionType.Data, dir, $"DLC {dlc.TitleId:X16}");
         }
     }
